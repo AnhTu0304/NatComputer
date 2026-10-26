@@ -36,6 +36,10 @@ docker compose ps
 # Doi Web Nginx va HAProxy san sang
 Wait-Until-Ready "http://localhost/health" 60
 
+# Khoi tao database va phan quyen neu chua co
+docker exec db-master psql -U postgres -c "CREATE DATABASE computernat_db OWNER ecom_user;" 2>$null | Out-Null
+Get-Content "$PSScriptRoot/db/init.sql" | docker exec -i db-master psql -U postgres -d computernat_db 2>$null | Out-Null
+
 Print-Header "DEMO 1: KIEM TRA WEB LOAD BALANCING (ROUND-ROBIN)"
 Write-Host "Gui 4 requests lien tiep den Nginx Load Balancer (Port 80):" -ForegroundColor Magenta
 for ($i = 1; $i -le 4; $i++) {

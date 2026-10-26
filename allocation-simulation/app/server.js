@@ -17,7 +17,8 @@ const pool = new Pool({
   password: process.env.DB_PASS || 'ecom_pass_secure',
   connectionTimeoutMillis: 3000,
   idleTimeoutMillis: 10000,
-  max: 15
+  max: 15,
+  ssl: { rejectUnauthorized: false }
 });
 
 pool.on('error', (err) => {

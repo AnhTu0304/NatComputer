@@ -29,3 +29,7 @@ INSERT INTO products (name, category, price, stock_quantity) VALUES
 ('RAM Corsair Vengeance RGB 32GB (2x16GB) DDR5 6000MHz', 'Linh kiện PC', 3250000.00, 40),
 ('SSD Samsung 990 PRO 2TB PCIe Gen 4.0 NVMe', 'Linh kiện PC', 4590000.00, 30)
 ON CONFLICT DO NOTHING;
+
+-- Phân quyền cho ứng dụng Web kết nối
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO ecom_user;
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO ecom_user;
