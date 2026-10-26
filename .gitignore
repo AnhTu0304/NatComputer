@@ -19,6 +19,8 @@
 !/bin/
 !/README.md
 !/README.en.md
+!/allocation-simulation/
+!/docs/
 !/.gitignore
 !/package.json
 !/docker-compose.yml
