@@ -8,9 +8,12 @@ let io = null;
 function initSocket(httpServer) {
   if (io) return io;
 
+  const corsOrigin = process.env.CORS_ORIGIN;
   io = new Server(httpServer, {
     cors: {
-      origin: '*',
+      origin: corsOrigin && corsOrigin !== '*'
+        ? corsOrigin.split(',').map(s => s.trim())
+        : '*',
       methods: ['GET', 'POST', 'PUT', 'DELETE']
     },
     transports: ['websocket', 'polling']

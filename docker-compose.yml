@@ -1,0 +1,134 @@
+name: computernat
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: computernat-db
+    restart: unless-stopped
+    mem_limit: ${DB_MEM_LIMIT:-512m}
+    shm_size: 128m
+    environment:
+      POSTGRES_USER: ${PGUSER:-postgres}
+      POSTGRES_PASSWORD: ${PGPASSWORD:-change_this_strong_postgres_password}
+      POSTGRES_DB: ${PGDATABASE:-nat_computer}
+    ports:
+      - "${DB_BIND_IP:-127.0.0.1}:${DB_PORT:-15432}:5432"
+    volumes:
+      - computernat_db_data:/var/lib/postgresql/data
+    networks:
+      - computernat-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PGUSER:-postgres} -d ${PGDATABASE:-nat_computer}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: computernat-api:latest
+    container_name: computernat-api
+    restart: unless-stopped
+    mem_limit: ${API_MEM_LIMIT:-512m}
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      NODE_OPTIONS: "--max-old-space-size=384"
+      HOST: 0.0.0.0
+      PORT: ${API_INTERNAL_PORT:-5000}
+      PGHOST: ${PGHOST:-computernat-db}
+      PGPORT: ${PGPORT:-5432}
+      PGUSER: ${PGUSER:-postgres}
+      PGPASSWORD: ${PGPASSWORD:-change_this_strong_postgres_password}
+      PGDATABASE: ${PGDATABASE:-nat_computer}
+      PG_CONNECTION_TIMEOUT_MS: ${PG_CONNECTION_TIMEOUT_MS:-3000}
+      HEALTH_STRICT_DB: ${HEALTH_STRICT_DB:-true}
+      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+      API_PUBLIC_URL: ${API_PUBLIC_URL:-}
+      JWT_SECRET: ${JWT_SECRET:-change_this_to_a_long_random_jwt_secret_key}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      BANK_ID: ${BANK_ID:-MB}
+      BANK_ACCOUNT_NO: ${BANK_ACCOUNT_NO:-0773071629}
+      BANK_ACCOUNT_NAME: ${BANK_ACCOUNT_NAME:-NGO ANH TU}
+      BANK_NAME: ${BANK_NAME:-Ngân hàng Quân Đội (MBBank)}
+      SEPAY_API_KEY: ${SEPAY_API_KEY:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-NAT Computer Store <onboarding@resend.dev>}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-NAT Computer Store <no-reply@natcomputer.vn>}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.6-flash}
+    ports:
+      - "${API_BIND_IP:-127.0.0.1}:${API_PORT:-18500}:${API_INTERNAL_PORT:-5000}"
+    volumes:
+      - computernat_api_data:/app/data
+    networks:
+      - computernat-network
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || 5000) + '/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 25s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        REACT_APP_API_URL: ${REACT_APP_API_URL:-/api}
+        REACT_APP_SOCKET_URL: ${REACT_APP_SOCKET_URL:-}
+        REACT_APP_GOOGLE_CLIENT_ID: ${REACT_APP_GOOGLE_CLIENT_ID:-}
+    image: computernat-web:latest
+    container_name: computernat-web
+    restart: unless-stopped
+    mem_limit: ${WEB_MEM_LIMIT:-256m}
+    environment:
+      API_UPSTREAM: "computernat-api:${API_INTERNAL_PORT:-5000}"
+    ports:
+      - "${WEB_BIND_IP:-0.0.0.0}:${WEB_PORT:-18080}:8080"
+    networks:
+      - computernat-network
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/web-health >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  computernat-network:
+    name: computernat-network
+    driver: bridge
+
+volumes:
+  computernat_db_data:
+    name: computernat_db_data
+  computernat_api_data:
+    name: computernat_api_data

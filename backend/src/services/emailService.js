@@ -320,13 +320,14 @@ async function sendInvoiceEmail(order) {
   }
 
   // Fallback mode for development / tests
+  const publicBaseUrl = (process.env.API_PUBLIC_URL || '').replace(/\/$/, '');
   const fallbackResult = {
     success: true,
     messageId: 'mock_msg_' + Date.now(),
     recipientEmail,
     orderId,
     status: 'SENT',
-    previewUrl: `http://localhost:5000/api/email/preview/${orderId}`
+    previewUrl: `${publicBaseUrl}/api/email/preview/${orderId}`
   };
 
   await recordSentEmailLog({

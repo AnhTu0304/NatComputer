@@ -4,16 +4,28 @@ const fs = require('fs');
 const path = require('path');
 
 // Configure PostgreSQL connection pool
-const pool = new Pool({
-  user: process.env.PGUSER || 'postgres',
-  password: process.env.PGPASSWORD || 'Anhtu3425@',
-  host: process.env.PGHOST || 'localhost',
-  port: parseInt(process.env.PGPORT || '5432', 10),
-  database: process.env.PGDATABASE || 'nat_computer',
-  connectionTimeoutMillis: 3000,
-});
+const poolConfig = process.env.DATABASE_URL
+  ? {
+      connectionString: process.env.DATABASE_URL,
+      connectionTimeoutMillis: parseInt(process.env.PG_CONNECTION_TIMEOUT_MS || '3000', 10),
+    }
+  : {
+      user: process.env.PGUSER || 'postgres',
+      password: process.env.PGPASSWORD || 'Anhtu3425@',
+      host: process.env.PGHOST || 'localhost',
+      port: parseInt(process.env.PGPORT || '5432', 10),
+      database: process.env.PGDATABASE || 'nat_computer',
+      connectionTimeoutMillis: parseInt(process.env.PG_CONNECTION_TIMEOUT_MS || '3000', 10),
+    };
+
+const pool = new Pool(poolConfig);
 
 let isPostgresConnected = false;
+
+pool.on('error', (err) => {
+  isPostgresConnected = false;
+  console.error('❌ PostgreSQL idle client error:', err.message);
+});
 
 // Test PostgreSQL Connection & Auto-Initialize Schema
 async function initDatabase() {
@@ -248,10 +260,23 @@ async function initDatabase() {
   }
 }
 
-initDatabase();
+let initPromise = initDatabase();
+
+/**
+ * Verify live PostgreSQL connectivity; re-initialize schema if DB recovered
+ */
+async function checkConnection() {
+  await pool.query('SELECT 1');
+  if (!isPostgresConnected) {
+    initPromise = initDatabase();
+    await initPromise;
+  }
+  return true;
+}
 
 module.exports = {
   pool,
   query: (text, params) => pool.query(text, params),
   getIsPostgresConnected: () => isPostgresConnected,
+  checkConnection,
 };

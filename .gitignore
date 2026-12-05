@@ -25,6 +25,8 @@
 !/package.json
 !/docker-compose.yml
 !/Dockerfile*
+!/.dockerignore
+!/.env.example
 
 # Chặn triệt để mã bí mật, dependencies & artifact build
 backend/.env
