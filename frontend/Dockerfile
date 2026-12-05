@@ -26,7 +26,8 @@ RUN npm run build
 FROM nginx:1.27-alpine AS runner
 
 ENV API_UPSTREAM=computernat-api:5000
-ENV NGINX_ENVSUBST_FILTER=^API_UPSTREAM$
+ENV NGINX_RESOLVER=127.0.0.11
+ENV NGINX_ENVSUBST_FILTER=^(API_UPSTREAM|NGINX_RESOLVER)$
 
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY default.conf.template /etc/nginx/templates/default.conf.template

@@ -5,7 +5,7 @@ server {
     root /usr/share/nginx/html;
     index index.html;
 
-    resolver 127.0.0.11 valid=10s ipv6=off;
+    resolver ${NGINX_RESOLVER} valid=10s ipv6=off;
 
     # Local Nginx readiness check (independent of backend state)
     location = /web-health {

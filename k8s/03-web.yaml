@@ -1,0 +1,87 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: computernat-web
+  namespace: computernat-demo
+  labels:
+    app: computernat-web
+    component: frontend
+    env: demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: computernat-web
+      component: frontend
+      env: demo
+  template:
+    metadata:
+      labels:
+        app: computernat-web
+        component: frontend
+        env: demo
+    spec:
+      containers:
+        - name: computernat-web
+          image: computernat-web:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            - name: API_UPSTREAM
+              valueFrom:
+                configMapKeyRef:
+                  name: computernat-config
+                  key: API_UPSTREAM
+            - name: NGINX_RESOLVER
+              valueFrom:
+                configMapKeyRef:
+                  name: computernat-config
+                  key: NGINX_RESOLVER
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 192Mi
+          readinessProbe:
+            httpGet:
+              path: /web-health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /web-health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: computernat-web
+  namespace: computernat-demo
+  labels:
+    app: computernat-web
+    component: frontend
+    env: demo
+spec:
+  type: NodePort
+  selector:
+    app: computernat-web
+    component: frontend
+    env: demo
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      nodePort: 30080
+      protocol: TCP

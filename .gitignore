@@ -27,6 +27,7 @@
 !/Dockerfile*
 !/.dockerignore
 !/.env.example
+!/k8s/
 
 # Chặn triệt để mã bí mật, dependencies & artifact build
 backend/.env
